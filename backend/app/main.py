@@ -1,7 +1,12 @@
 import json
 from io import BytesIO
 from fastapi.responses import PlainTextResponse
-from app.security.dependencies import obter_usuario_logado
+
+from app.security.dependencies import (
+    obter_usuario_logado,
+    exigir_admin,
+    exigir_funcionario
+)
 
 from app.routes.auth import router as auth_router
 
@@ -65,7 +70,7 @@ def verificar_sistema():
 def cadastrar_cliente(
     dados: ClienteEntrada,
     banco: Session = Depends(obter_banco),
-    usuario: dict = Depends(obter_usuario_logado)
+    usuario: dict = Depends(exigir_admin)
 ):
     cliente = Cliente(
         nome=dados.nome,
@@ -97,7 +102,7 @@ def cadastrar_cliente(
 @app.get("/clientes")
 def listar_clientes(banco: Session = Depends(obter_banco)):
     return banco.query(Cliente).all(),
-    usuario: dict = Depends(obter_usuario_logado)
+    usuario: dict = Depends(exigir_funcionario)
 
 
 # Cadastrar pedido e seus volumes
@@ -105,7 +110,7 @@ def listar_clientes(banco: Session = Depends(obter_banco)):
 def cadastrar_pedido(
     dados: PedidoEntrada,
     banco: Session = Depends(obter_banco),
-    usuario: dict = Depends(obter_usuario_logado)
+    usuario: dict = Depends(exigir_admin)
 ):
     cliente = banco.query(Cliente).filter(
         Cliente.id == dados.cliente_id
@@ -163,10 +168,11 @@ def cadastrar_pedido(
 
 # Consultar pedidos
 @app.get("/pedidos")
-def listar_pedidos(banco: Session = Depends(obter_banco)):
-    return banco.query(Pedido).all(),
-    usuario: dict = Depends(obter_usuario_logado)
-
+def listar_pedidos(
+    banco: Session = Depends(obter_banco),
+    usuario: dict = Depends(exigir_funcionario)
+):
+    return banco.query(Pedido).all()
 
 
 # Consultar todos os volumes de um pedido
@@ -174,7 +180,7 @@ def listar_pedidos(banco: Session = Depends(obter_banco)):
 def listar_volumes(
     pedido_id: int,
     banco: Session = Depends(obter_banco),
-    usuario: dict = Depends(obter_usuario_logado)
+    usuario: dict = Depends(exigir_funcionario)
 ):
     pedido = banco.query(Pedido).filter(
         Pedido.id == pedido_id
@@ -206,7 +212,7 @@ def listar_volumes(
 def consultar_volume(
     codigo_unico: str,
     banco: Session = Depends(obter_banco),
-    usuario: dict = Depends(obter_usuario_logado)
+    usuario: dict = Depends(exigir_funcionario)
 ):
     volume = banco.query(Volume).filter(
         Volume.codigo_unico == codigo_unico
@@ -235,7 +241,7 @@ def consultar_volume(
 def gerar_qrcode(
     codigo_unico: str,
     banco: Session = Depends(obter_banco),
-    usuario: dict = Depends(obter_usuario_logado)
+    usuario: dict = Depends(exigir_funcionario)
 ):
     volume = banco.query(Volume).filter(
         Volume.codigo_unico == codigo_unico
@@ -308,7 +314,7 @@ def texto_zpl(texto):
 def gerar_etiquetas(
     pedido_id: int,
     banco: Session = Depends(obter_banco),
-    usuario: dict = Depends(obter_usuario_logado)
+    usuario: dict = Depends(exigir_admin)
 ):
     pedido = banco.query(Pedido).filter(
         Pedido.id == pedido_id

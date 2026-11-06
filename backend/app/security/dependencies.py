@@ -55,3 +55,27 @@ def obter_usuario_logado(
 
     finally:
         banco.close()
+
+def exigir_admin(
+    usuario: dict = Depends(obter_usuario_logado)
+):
+    if usuario["perfil"] != "ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso permitido somente para administradores."
+        )
+
+    return usuario
+
+def exigir_funcionario(
+    usuario: dict = Depends(obter_usuario_logado)
+):
+    perfis_permitidos = ["ADMIN", "FUNCIONARIO"]
+
+    if usuario["perfil"] not in perfis_permitidos:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Você não possui permissão para acessar esta funcionalidade."
+        )
+
+    return usuario
