@@ -114,3 +114,31 @@ class Volume(Base):
             name="uq_volume_pedido"
         ),
     )
+
+
+class LeituraVolume(Base):
+    __tablename__ = "leituras_volumes"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    volume_id = Column(
+        Integer,
+        ForeignKey("volumes.id"),
+        nullable=False,
+        unique=True
+    )
+
+    usuario_id = Column(
+        Integer,
+        ForeignKey("usuarios.id"),
+        nullable=False
+    )
+
+    lido_em = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+
+    volume = relationship("Volume")
+    usuario = relationship("Usuario")

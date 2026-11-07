@@ -2,6 +2,15 @@ import json
 from io import BytesIO
 from fastapi.responses import PlainTextResponse
 
+
+from app.models import (
+    Cliente,
+    Pedido,
+    Volume,
+    LeituraVolume,
+    Usuario
+)
+
 from app.security.dependencies import (
     obter_usuario_logado,
     exigir_admin,
@@ -16,6 +25,7 @@ from fastapi.responses import StreamingResponse
 from fastapi import FastAPI, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from sqlalchemy import func, or_
 
 from app.database import SessionLocal
 from app.models import Cliente, Pedido, Volume
@@ -100,9 +110,11 @@ def cadastrar_cliente(
 
 # Consultar clientes
 @app.get("/clientes")
-def listar_clientes(banco: Session = Depends(obter_banco)):
-    return banco.query(Cliente).all(),
+def listar_clientes(
+    banco: Session = Depends(obter_banco),
     usuario: dict = Depends(exigir_funcionario)
+):
+    return banco.query(Cliente).all()
 
 
 # Cadastrar pedido e seus volumes
@@ -164,6 +176,75 @@ def cadastrar_pedido(
             for numero in range(1, dados.quantidade_volumes + 1)
         ]
     }
+
+# Consultar pedidos com progresso da conferência
+@app.get("/pedidos/conferencia")
+def consultar_pedidos_conferencia(
+    busca: str | None = None,
+    banco: Session = Depends(obter_banco),
+    usuario: dict = Depends(exigir_funcionario)
+):
+    consulta = (
+        banco.query(
+            Pedido,
+            Cliente.nome,
+            func.count(LeituraVolume.id).label("total_conferidos")
+        )
+        .join(Cliente, Pedido.cliente_id == Cliente.id)
+        .outerjoin(Volume, Volume.pedido_id == Pedido.id)
+        .outerjoin(
+            LeituraVolume,
+            LeituraVolume.volume_id == Volume.id
+        )
+        .group_by(Pedido.id, Cliente.id)
+    )
+
+    # Pesquisa por OP, nota fiscal ou cliente
+    if busca and busca.strip():
+        termo = f"%{busca.strip()}%"
+
+        consulta = consulta.filter(
+            or_(
+                Pedido.codigo_op.ilike(termo),
+                Pedido.nota_fiscal.ilike(termo),
+                Cliente.nome.ilike(termo)
+            )
+        )
+
+    resultados = consulta.order_by(
+        Pedido.criado_em.desc()
+    ).all()
+
+    pedidos = []
+
+    for pedido, nome_cliente, total_conferidos in resultados:
+
+        total_volumes = pedido.quantidade_volumes
+
+        pendentes = max(
+            total_volumes - total_conferidos,
+            0
+        )
+
+        if total_conferidos == total_volumes:
+            situacao = "CONFERENCIA_COMPLETA"
+        elif total_conferidos > 0:
+            situacao = "EM_CONFERENCIA"
+        else:
+            situacao = "AGUARDANDO"
+
+        pedidos.append({
+            "pedido_id": pedido.id,
+            "op": pedido.codigo_op,
+            "nota_fiscal": pedido.nota_fiscal,
+            "cliente": nome_cliente,
+            "total_volumes": total_volumes,
+            "volumes_conferidos": total_conferidos,
+            "volumes_pendentes": pendentes,
+            "situacao_conferencia": situacao
+        })
+
+    return pedidos
 
 
 # Consultar pedidos
@@ -445,3 +526,181 @@ def gerar_etiquetas(
         "\n".join(etiquetas),
         media_type="text/plain"
     )
+
+    
+# Dados recebidos na leitura do QR Code
+class LeituraEntrada(BaseModel):
+    codigo_unico: str = Field(min_length=1, max_length=100)
+    pedido_id: int | None = None
+
+
+# Registrar leitura de um volume
+@app.post("/volumes/ler")
+def registrar_leitura(
+    dados: LeituraEntrada,
+    banco: Session = Depends(obter_banco),
+    usuario: dict = Depends(exigir_funcionario)
+):
+    
+    # Localizar o volume
+    volume = banco.query(Volume).filter(
+        Volume.codigo_unico == dados.codigo_unico
+    ).first()
+
+    if not volume:
+        raise HTTPException(
+            status_code=404,
+            detail="Volume não encontrado."
+        )
+
+    # Validar pedido selecionado, quando informado
+    if dados.pedido_id is not None:
+
+        pedido_selecionado = banco.query(Pedido).filter(
+            Pedido.id == dados.pedido_id
+        ).first()
+
+        if not pedido_selecionado:
+            raise HTTPException(
+                status_code=404,
+                detail="Pedido selecionado não encontrado."
+            )
+
+        if volume.pedido_id != pedido_selecionado.id:
+            raise HTTPException(
+                status_code=409,
+                detail="Este volume não pertence ao pedido selecionado."
+            )
+
+
+    # Verificar se já existe uma leitura
+    leitura_existente = banco.query(LeituraVolume).filter(
+        LeituraVolume.volume_id == volume.id
+    ).first()
+
+    if leitura_existente:
+        raise HTTPException(
+            status_code=409,
+            detail="Este volume já foi conferido."
+        )
+
+    # Registrar a leitura
+    leitura = LeituraVolume(
+        volume_id=volume.id,
+        usuario_id=usuario["id"]
+    )
+
+    try:
+        banco.add(leitura)
+
+        # Atualizar situação do volume
+        volume.status = "CONFERIDO"
+
+        banco.commit()
+        banco.refresh(leitura)
+
+    except Exception:
+        banco.rollback()
+
+        raise HTTPException(
+            status_code=409,
+            detail="Não foi possível registrar a leitura. Verifique se o volume já foi conferido."
+        )
+
+    pedido = volume.pedido
+
+    # Contabilizar volumes conferidos
+    total_conferidos = banco.query(LeituraVolume).filter(
+        LeituraVolume.volume.has(
+            Volume.pedido_id == pedido.id
+        )
+    ).count()
+
+    return {
+        "mensagem": "Volume conferido com sucesso!",
+        "funcionario": usuario["nome"],
+        "codigo_unico": volume.codigo_unico,
+        "cliente": pedido.cliente.nome,
+        "op": pedido.codigo_op,
+        "nota_fiscal": pedido.nota_fiscal,
+        "volume": f"{volume.numero_volume}/{pedido.quantidade_volumes}",
+        "total_conferidos": total_conferidos,
+        "total_volumes": pedido.quantidade_volumes,
+        "status": volume.status
+    }
+
+
+# Consultar detalhamento da conferência de um pedido
+@app.get("/pedidos/{pedido_id}/conferencia")
+def detalhar_conferencia(
+    pedido_id: int,
+    banco: Session = Depends(obter_banco),
+    usuario: dict = Depends(exigir_funcionario)
+):
+    pedido = banco.query(Pedido).filter(
+        Pedido.id == pedido_id
+    ).first()
+
+    if not pedido:
+        raise HTTPException(
+            status_code=404,
+            detail="Pedido não encontrado."
+        )
+
+    registros = (
+        banco.query(Volume, LeituraVolume, Usuario)
+        .outerjoin(
+            LeituraVolume,
+            LeituraVolume.volume_id == Volume.id
+        )
+        .outerjoin(
+            Usuario,
+            Usuario.id == LeituraVolume.usuario_id
+        )
+        .filter(Volume.pedido_id == pedido_id)
+        .order_by(Volume.numero_volume)
+        .all()
+    )
+
+    volumes = []
+
+    for volume, leitura, funcionario in registros:
+
+        volumes.append({
+            "codigo_unico": volume.codigo_unico,
+            "numero_volume": volume.numero_volume,
+            "total_volumes": pedido.quantidade_volumes,
+            "status": (
+                "CONFERIDO"
+                if leitura
+                else "AGUARDANDO"
+            ),
+            "funcionario": (
+                funcionario.nome
+                if funcionario
+                else None
+            ),
+            "lido_em": (
+                leitura.lido_em.isoformat()
+                if leitura and leitura.lido_em
+                else None
+            )
+        })
+
+    total_conferidos = sum(
+        1 for item in volumes
+        if item["status"] == "CONFERIDO"
+    )
+
+    return {
+        "pedido_id": pedido.id,
+        "op": pedido.codigo_op,
+        "nota_fiscal": pedido.nota_fiscal,
+        "cliente": pedido.cliente.nome,
+        "total_volumes": pedido.quantidade_volumes,
+        "volumes_conferidos": total_conferidos,
+        "volumes_pendentes": (
+            pedido.quantidade_volumes - total_conferidos
+        ),
+        "volumes": volumes
+    }
