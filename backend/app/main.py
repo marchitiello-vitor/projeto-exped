@@ -2,13 +2,20 @@ import json
 from io import BytesIO
 from fastapi.responses import PlainTextResponse
 
+import asyncio
+from contextlib import asynccontextmanager
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import update
 
 from app.models import (
     Cliente,
     Pedido,
     Volume,
     LeituraVolume,
-    Usuario
+    Usuario,
+    SessaoGeolocalizacao
 )
 
 from app.security.dependencies import (
@@ -18,6 +25,7 @@ from app.security.dependencies import (
 )
 
 from app.routes.auth import router as auth_router
+from app.routes.terceirizacao import router as terceirizacao_router
 
 import qrcode
 from fastapi.responses import StreamingResponse
@@ -30,13 +38,75 @@ from sqlalchemy import func, or_
 from app.database import SessionLocal
 from app.models import Cliente, Pedido, Volume
 
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+async def encerrar_sessoes_apos_horario():
+    fuso_sp = ZoneInfo("America/Sao_Paulo")
+    ultimo_encerramento = None
+
+    while True:
+        agora = datetime.now(fuso_sp)
+
+        if (
+            (agora.hour, agora.minute) >= (19, 30)
+            and ultimo_encerramento != agora.date()
+        ):
+            banco = SessionLocal()
+
+            try:
+                banco.execute(
+                    update(SessaoGeolocalizacao)
+                    .where(SessaoGeolocalizacao.ativa.is_(True))
+                    .values(ativa=False)
+                )
+
+                banco.commit()
+
+                ultimo_encerramento = agora.date()
+
+                logger.info(
+                    "Sessões geográficas encerradas automaticamente às 19h30."
+                )
+
+            except Exception:
+                banco.rollback()
+                logger.exception(
+                    "Erro ao encerrar sessões geográficas automaticamente."
+                )
+
+            finally:
+                banco.close()
+
+        await asyncio.sleep(30)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    tarefa = asyncio.create_task(
+        encerrar_sessoes_apos_horario()
+    )
+
+    try:
+        yield
+    finally:
+        tarefa.cancel()
+
+        try:
+            await tarefa
+        except asyncio.CancelledError:
+            pass
+
 app = FastAPI(
     title="Sistema de Controle de Expedição",
     description="Gestão de pedidos, volumes e entregas",
-    version="1.0.0"
+    version="1.0.1",
+    lifespan=lifespan
 )
 
 app.include_router(auth_router)
+app.include_router(terceirizacao_router)
 
 # Conexão com o banco
 def obter_banco():

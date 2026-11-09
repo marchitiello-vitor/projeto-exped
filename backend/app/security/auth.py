@@ -1,6 +1,7 @@
-
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, time
+from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import jwt
 from dotenv import load_dotenv
@@ -43,29 +44,37 @@ def verificar_senha(
     )
 
 
+
 def criar_token_acesso(usuario_id: int) -> str:
-    """Cria um token JWT para autenticação."""
+    """Cria JWT com expiração diária às 19h30 de São Paulo."""
 
-    agora = datetime.now(timezone.utc)
+    fuso_sp = ZoneInfo("America/Sao_Paulo")
 
-    expiracao = agora + timedelta(
-        minutes=ACCESS_TOKEN_EXPIRE_MINUTES
+    agora = datetime.now(fuso_sp)
+
+    encerramento = datetime.combine(
+        agora.date(),
+        time(19, 30),
+        tzinfo=fuso_sp
     )
+
+    if agora >= encerramento:
+        encerramento += timedelta(days=1)
+
+    identificador_sessao = str(uuid4())
 
     dados_token = {
         "sub": str(usuario_id),
-        "iat": agora,
-        "exp": expiracao
+        "jti": identificador_sessao,
+        "iat": agora.astimezone(timezone.utc),
+        "exp": encerramento.astimezone(timezone.utc)
     }
 
-    token = jwt.encode(
+    return jwt.encode(
         dados_token,
         SECRET_KEY,
         algorithm=ALGORITHM
     )
-
-    return token
-
 
 def verificar_token(token: str) -> dict:
     """Valida o token e retorna seus dados."""
