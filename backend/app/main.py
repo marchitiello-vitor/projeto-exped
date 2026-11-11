@@ -101,7 +101,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Sistema de Controle de Expedição",
     description="Gestão de pedidos, volumes e entregas",
-    version="1.0.1",
+    version="0.5.1",
     lifespan=lifespan
 )
 
