@@ -1,5 +1,7 @@
-
 import 'package:flutter/material.dart';
+import 'funcionarios.dart';
+import 'clientes.dart';
+import 'pedidos.dart';
 
 const Color dashAmarelo = Color(0xFFF4D119);
 const Color dashGrafite = Color(0xFF16161C);
@@ -16,6 +18,35 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   String periodoSelecionado = 'Semanal';
+
+  void _abrirFuncionarios() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const FuncionariosPage(),
+      ),
+    );
+  }
+
+  void _abrirClientes() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const ClientesPage(
+        perfilUsuario: 'ADMIN',
+      ),
+    ),
+  );
+}
+
+  void _abrirPedidos() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const PedidosPage(),
+    ),
+  );
+}
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +75,10 @@ class _DashboardPageState extends State<DashboardPage> {
                             const SizedBox(height: 22),
                             _indicadores(constraints.maxWidth),
                             const SizedBox(height: 28),
-                            _tituloSecao('Movimentações', 'Resumo de atividades'),
+                            _tituloSecao(
+                              'Movimentações',
+                              'Resumo de atividades',
+                            ),
                             const SizedBox(height: 15),
                             _grafico(),
                             const SizedBox(height: 28),
@@ -124,11 +158,27 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ),
           _itemMenu(Icons.dashboard_rounded, 'Dashboard', true),
+
           _itemMenu(Icons.local_shipping_outlined, 'Expedição', false),
+
           _itemMenu(Icons.factory_outlined, 'Terceirização', false),
-          _itemMenu(Icons.receipt_long_outlined, 'Pedidos', false),
-          _itemMenu(Icons.people_outline, 'Clientes', false),
-          _itemMenu(Icons.badge_outlined, 'Funcionários', false),
+
+          _itemMenu(Icons.receipt_long_outlined,
+              'Pedidos',
+              false,
+              onTap: _abrirPedidos,),
+
+          _itemMenu(Icons.people_outline,
+              'Clientes',
+              false,
+              onTap: _abrirClientes,),
+
+          _itemMenu(
+              Icons.badge_outlined,
+              'Funcionários',
+              false,
+              onTap: _abrirFuncionarios,
+          ),
           const Spacer(),
           const Divider(color: Color(0xFF34343B)),
           _itemMenu(Icons.settings_outlined, 'Configurações', false),
@@ -139,7 +189,12 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _itemMenu(IconData icone, String titulo, bool selecionado) {
+  Widget _itemMenu(
+    IconData icone,
+    String titulo,
+    bool selecionado, {
+    VoidCallback? onTap,
+  }) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
@@ -163,7 +218,7 @@ class _DashboardPageState extends State<DashboardPage> {
             fontWeight: selecionado ? FontWeight.bold : FontWeight.normal,
           ),
         ),
-        onTap: () {},
+        onTap: onTap,
       ),
     );
   }
@@ -475,9 +530,24 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _historico() {
     final atividades = [
-      ('Pedido entregue', 'Cliente Industrial A', 'Hoje, 10:35', Icons.check_circle),
-      ('Remessa enviada', 'Galvanização a fogo', 'Hoje, 09:20', Icons.local_shipping),
-      ('Retorno registrado', 'Pintura eletrostática', 'Ontem, 16:40', Icons.inventory_2),
+      (
+        'Pedido entregue',
+        'Cliente Industrial A',
+        'Hoje, 10:35',
+        Icons.check_circle,
+      ),
+      (
+        'Remessa enviada',
+        'Galvanização a fogo',
+        'Hoje, 09:20',
+        Icons.local_shipping,
+      ),
+      (
+        'Retorno registrado',
+        'Pintura eletrostática',
+        'Ontem, 16:40',
+        Icons.inventory_2,
+      ),
     ];
 
     return Container(
