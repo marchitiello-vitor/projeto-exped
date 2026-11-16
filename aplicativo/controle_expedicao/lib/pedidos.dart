@@ -7,6 +7,25 @@ const Color pedBranco = Color(0xFFFEFEFE);
 const Color pedCinza = Color(0xFF777780);
 const Color pedFundo = Color(0xFFF3F3F5);
 
+
+class HistoricoPedido {
+  final String campo;
+  final String valorAnterior;
+  final String valorNovo;
+  final String nomeResponsavel;
+  final String usuarioResponsavel;
+  final DateTime dataHora;
+
+  HistoricoPedido({
+    required this.campo,
+    required this.valorAnterior,
+    required this.valorNovo,
+    required this.nomeResponsavel,
+    required this.usuarioResponsavel,
+    required this.dataHora,
+  });
+}
+
 class PedidoDemo {
   String cliente;
   String op;
@@ -14,6 +33,7 @@ class PedidoDemo {
   int volumes;
   String status;
   DateTime data;
+  final List<HistoricoPedido> historico = [];
 
   PedidoDemo({
     required this.cliente,
@@ -33,8 +53,10 @@ class PedidosPage extends StatefulWidget {
 }
 
 class _PedidosPageState extends State<PedidosPage> {
-  final TextEditingController pesquisaController =
-      TextEditingController();
+  final TextEditingController pesquisaController = TextEditingController();
+  final TextEditingController opController = TextEditingController();
+  final TextEditingController nfController = TextEditingController();
+  final TextEditingController volumesController = TextEditingController();
 
   String filtroStatus = 'TODOS';
 
@@ -75,8 +97,11 @@ class _PedidosPageState extends State<PedidosPage> {
 
   @override
   void dispose() {
-    pesquisaController.dispose();
-    super.dispose();
+  pesquisaController.dispose();
+  opController.dispose();
+  nfController.dispose();
+  volumesController.dispose();
+  super.dispose();
   }
 
   List<PedidoDemo> get pedidosFiltrados {
@@ -117,10 +142,10 @@ class _PedidosPageState extends State<PedidosPage> {
     }
   }
 
-  Future<void> abrirFormulario() async {
-    final opController = TextEditingController();
-    final nfController = TextEditingController();
-    final volumesController = TextEditingController();
+  Future<void> abrirFormulario({PedidoDemo? pedido}) async {
+    opController.text = pedido?.op ?? '';
+    nfController.text = pedido?.notaFiscal ?? '';
+    volumesController.text = pedido?.volumes.toString() ?? '';
 
     final formKey = GlobalKey<FormState>();
 
@@ -131,7 +156,10 @@ class _PedidosPageState extends State<PedidosPage> {
       'Comercial Brasil',
     ];
 
-    String clienteSelecionado = clientes.first;
+    String clienteSelecionado =
+    pedido != null && clientes.contains(pedido.cliente)
+        ? pedido.cliente
+        : clientes.first;
 
     final novoPedido = await showDialog<PedidoDemo>(
       context: context,
@@ -251,22 +279,263 @@ class _PedidosPageState extends State<PedidosPage> {
       },
     );
 
-    opController.dispose();
-    nfController.dispose();
-    volumesController.dispose();
-
     if (novoPedido != null && mounted) {
-      setState(() {
-        pedidos.insert(0, novoPedido);
-      });
+  final agora = DateTime.now();
+  final alteracoes = <HistoricoPedido>[];
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pedido cadastrado na demonstração.'),
+  void registrarAlteracao(
+    String campo,
+    String valorAnterior,
+    String valorNovo,
+  ) {
+    if (valorAnterior != valorNovo) {
+      alteracoes.add(
+        HistoricoPedido(
+          campo: campo,
+          valorAnterior: valorAnterior,
+          valorNovo: valorNovo,
+          nomeResponsavel: 'Usuário de demonstração',
+          usuarioResponsavel: 'usuario.demo',
+          dataHora: agora,
         ),
       );
     }
   }
+
+  if (pedido != null) {
+    registrarAlteracao('Cliente', pedido.cliente, novoPedido.cliente);
+    registrarAlteracao('OP interna', pedido.op, novoPedido.op);
+    registrarAlteracao(
+      'Nota fiscal',
+      pedido.notaFiscal,
+      novoPedido.notaFiscal,
+    );
+    registrarAlteracao(
+      'Quantidade de volumes',
+      pedido.volumes.toString(),
+      novoPedido.volumes.toString(),
+    );
+  }
+
+  setState(() {
+    if (pedido == null) {
+    novoPedido.historico.add(
+      HistoricoPedido(
+        campo: 'Pedido criado',
+        valorAnterior: '—',
+        valorNovo: 'Pedido cadastrado',
+        nomeResponsavel: 'Usuário de demonstração',
+        usuarioResponsavel: 'usuario.demo',
+        dataHora: agora,
+      ),
+    );
+
+    pedidos.insert(0, novoPedido);
+    } else {
+      pedido.cliente = novoPedido.cliente;
+      pedido.op = novoPedido.op;
+      pedido.notaFiscal = novoPedido.notaFiscal;
+      pedido.volumes = novoPedido.volumes;
+
+      pedido.historico.addAll(alteracoes);
+    }
+  });
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        pedido == null
+            ? 'Pedido cadastrado com sucesso.'
+            : 'Pedido atualizado com sucesso.',
+      ),
+    ),
+  );
+
+    }
+  }
+
+
+void alterarStatus(PedidoDemo pedido, String novoStatus) {
+  if (pedido.status == novoStatus) return;
+
+  final statusAnterior = pedido.status;
+  final agora = DateTime.now();
+
+  setState(() {
+    pedido.status = novoStatus;
+
+    pedido.historico.add(
+      HistoricoPedido(
+        campo: 'Status',
+        valorAnterior: statusAnterior,
+        valorNovo: novoStatus,
+        nomeResponsavel: 'Usuário de demonstração',
+        usuarioResponsavel: 'usuario.demo',
+        dataHora: agora,
+      ),
+    );
+  });
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        'Status atualizado para $novoStatus.',
+      ),
+    ),
+  );
+}
+
+
+  void abrirDetalhes(PedidoDemo pedido) {
+  showDialog(
+    context: context,
+    builder: (context) {
+      return AlertDialog(
+        title: const Text('Detalhes do pedido'),
+        content: SizedBox(
+          width: 450,
+          height: 500,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Cliente: ${pedido.cliente}'),
+                const SizedBox(height: 12),
+                Text('OP interna: ${pedido.op}'),
+                const SizedBox(height: 12),
+                Text('Nota fiscal: ${pedido.notaFiscal}'),
+                const SizedBox(height: 12),
+                Text('Quantidade de volumes: ${pedido.volumes}'),
+                const SizedBox(height: 12),
+                Text('Data: ${formatarData(pedido.data)}'),
+                const SizedBox(height: 12),
+                                
+                const SizedBox(height: 8),
+                const Text(
+                  'Atualizar status:',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                DropdownButtonFormField<String>(
+                  initialValue: pedido.status,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'PENDENTE',
+                      child: Text('Pendente'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'EM SEPARAÇÃO',
+                      child: Text('Em separação'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'PRONTO PARA EXPEDIÇÃO',
+                      child: Text('Pronto para expedição'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'ENTREGUE',
+                      child: Text('Entregue'),
+                    ),
+                  ],
+                  onChanged: (novoStatus) {
+                    if (novoStatus != null) {
+                      alterarStatus(pedido, novoStatus);
+                    }
+                  },
+                ),
+
+
+                const SizedBox(height: 24),
+                const Divider(),
+                const SizedBox(height: 12),
+
+                const Text(
+                  'Histórico de alterações',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                if (pedido.historico.isEmpty)
+                  const Text(
+                    'Nenhuma alteração registrada até o momento.',
+                    style: TextStyle(color: Colors.grey),
+                  )
+                else
+                  ...pedido.historico.reversed.map((registro) {
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              registro.campo,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text('De: ${registro.valorAnterior}'),
+                            Text('Para: ${registro.valorNovo}'),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Responsável: ${registro.nomeResponsavel}',
+                            ),
+                            Text(
+                              'Login: ${registro.usuarioResponsavel}',
+                            ),
+                            Text(
+                              'Data e hora: ${registro.dataHora.day.toString().padLeft(2, '0')}/'
+                              '${registro.dataHora.month.toString().padLeft(2, '0')}/'
+                              '${registro.dataHora.year} às '
+                              '${registro.dataHora.hour.toString().padLeft(2, '0')}:'
+                              '${registro.dataHora.minute.toString().padLeft(2, '0')}:'
+                              '${registro.dataHora.second.toString().padLeft(2, '0')}',
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Fechar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: pedAmarelo,
+              foregroundColor: pedGrafite,
+            ),
+            onPressed: () {
+              Navigator.pop(context);
+              abrirFormulario(pedido: pedido);
+            },
+            child: const Text('Editar pedido'),
+          ),
+        ],
+      );
+    },
+  );
+}
 
   @override
   Widget build(BuildContext context) {
@@ -318,7 +587,7 @@ class _PedidosPageState extends State<PedidosPage> {
                     ),
                   ),
                   ElevatedButton.icon(
-                    onPressed: abrirFormulario,
+                    onPressed: () => abrirFormulario(),
                     icon: const Icon(Icons.add),
                     label: const Text('Novo pedido'),
                     style: ElevatedButton.styleFrom(
@@ -444,6 +713,7 @@ class _PedidosPageState extends State<PedidosPage> {
                             final cor = corStatus(pedido.status);
 
                             return ListTile(
+                              onTap: () => abrirDetalhes(pedido),
                               leading: CircleAvatar(
                                 backgroundColor: pedAmarelo.withValues(
                                   alpha: 0.25,

@@ -48,6 +48,8 @@ class _DashboardPageState extends State<DashboardPage> {
   );
 }
 
+  
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -163,7 +165,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
           _itemMenu(Icons.factory_outlined, 'Terceirização', false),
 
-          _itemMenu(Icons.receipt_long_outlined,
+          _itemMenu( Icons.receipt_long_outlined,
               'Pedidos',
               false,
               onTap: _abrirPedidos,),

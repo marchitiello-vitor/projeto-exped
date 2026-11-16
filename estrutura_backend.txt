@@ -1,0 +1,17 @@
+﻿C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\.env
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\requirements.txt
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\testar_geolocalizacao.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\app\database.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\app\geolocalizacao.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\app\init_db.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\app\main.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\app\models.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\app\__init__.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\app\routes\auth.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\app\routes\terceirizacao.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\app\security\auth.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\app\security\dependencies.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\app\security\__init__.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\scripts\criar_admin.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\scripts\criar_funcionario.py
+C:\Users\marke\Desktop\Sistema_Controle_Expedicao\backend\scripts\redefinir_senha_admin.py
