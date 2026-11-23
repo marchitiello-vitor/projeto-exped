@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'funcionarios.dart';
 import 'clientes.dart';
 import 'pedidos.dart';
+import 'expedicao.dart';
+import 'terceirizacao.dart';
+import 'rastreamento.dart';
 
 const Color dashAmarelo = Color(0xFFF4D119);
 const Color dashGrafite = Color(0xFF16161C);
@@ -48,7 +51,33 @@ class _DashboardPageState extends State<DashboardPage> {
   );
 }
 
+  void _abrirExpedicao() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const ExpedicaoPage(),
+    ),
+  );
+}
   
+  void _abrirTerceirizacao() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const TerceirizacaoPage(),
+    ),
+  );
+}
+
+  void _abrirRastreamento() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const RastreamentoPage(),
+    ),
+  );
+}
+
 
   @override
   Widget build(BuildContext context) {
@@ -161,9 +190,22 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
           _itemMenu(Icons.dashboard_rounded, 'Dashboard', true),
 
-          _itemMenu(Icons.local_shipping_outlined, 'Expedição', false),
+          _itemMenu(Icons.local_shipping_outlined,
+              'Expedição',
+              false,
+              onTap: _abrirExpedicao,),
 
-          _itemMenu(Icons.factory_outlined, 'Terceirização', false),
+          _itemMenu(Icons.factory_outlined,
+              'Terceirização',
+              false,
+              onTap: _abrirTerceirizacao,),
+
+          _itemMenu(
+              Icons.location_on_outlined,
+              'Rastreamento',
+              false,
+              onTap: _abrirRastreamento,),
+
 
           _itemMenu( Icons.receipt_long_outlined,
               'Pedidos',
@@ -191,37 +233,18 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
+  
   Widget _itemMenu(
     IconData icone,
     String titulo,
     bool selecionado, {
     VoidCallback? onTap,
   }) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: selecionado
-            ? const Color(0xFF34343B)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: ListTile(
-        dense: true,
-        leading: Icon(
-          icone,
-          color: selecionado ? dashAmarelo : const Color(0xFFB8B8C0),
-          size: 21,
-        ),
-        title: Text(
-          titulo,
-          style: TextStyle(
-            color: selecionado ? dashBranco : const Color(0xFFB8B8C0),
-            fontSize: 13,
-            fontWeight: selecionado ? FontWeight.bold : FontWeight.normal,
-          ),
-        ),
-        onTap: onTap,
-      ),
+    return _MenuItem(
+      icone: icone,
+      titulo: titulo,
+      selecionado: selecionado,
+      onTap: onTap,
     );
   }
 
@@ -597,6 +620,94 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+}
+
+
+class _MenuItem extends StatefulWidget {
+  final IconData icone;
+  final String titulo;
+  final bool selecionado;
+  final VoidCallback? onTap;
+
+  const _MenuItem({
+    required this.icone,
+    required this.titulo,
+    required this.selecionado,
+    this.onTap,
+  });
+
+  @override
+  State<_MenuItem> createState() => _MenuItemState();
+}
+
+class _MenuItemState extends State<_MenuItem> {
+  bool _mouseSobre = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color corFundo = _mouseSobre
+        ? dashAmarelo
+        : widget.selecionado
+            ? const Color(0xFF34343B)
+            : Colors.transparent;
+
+    final Color corTexto = _mouseSobre
+        ? dashGrafite
+        : widget.selecionado
+            ? dashBranco
+            : const Color(0xFFB8B8C0);
+
+    final Color corIcone = _mouseSobre
+        ? dashGrafite
+        : widget.selecionado
+            ? dashAmarelo
+            : const Color(0xFFB8B8C0);
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) {
+        setState(() {
+          _mouseSobre = true;
+        });
+      },
+      onExit: (_) {
+        setState(() {
+          _mouseSobre = false;
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        margin: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 4,
+        ),
+        decoration: BoxDecoration(
+          color: corFundo,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: ListTile(
+          dense: true,
+          leading: Icon(
+            widget.icone,
+            color: corIcone,
+            size: 21,
+          ),
+          title: Text(
+            widget.titulo,
+            style: TextStyle(
+              color: corTexto,
+              fontSize: 13,
+              fontWeight: _mouseSobre || widget.selecionado
+                  ? FontWeight.bold
+                  : FontWeight.normal,
+            ),
+          ),
+          onTap: widget.onTap,
+        ),
       ),
     );
   }

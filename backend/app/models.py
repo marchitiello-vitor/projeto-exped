@@ -1,4 +1,3 @@
-
 from sqlalchemy import (
     Column,
     Integer,
@@ -339,3 +338,61 @@ class SessaoGeolocalizacao(Base):
     ativa = Column(Boolean, default=True, nullable=False)
 
     usuario = relationship("Usuario")
+
+
+# ==========================================
+# RASTREAMENTO DE FROTA
+# ==========================================
+
+class Veiculo(Base):
+    __tablename__ = "veiculos"
+
+    id = Column(Integer, primary_key=True, index=True)
+    placa = Column(String(10), nullable=False, unique=True, index=True)
+    codigo_interno = Column(String(30), nullable=False, unique=True, index=True)
+    descricao = Column(String(150))
+    ativo = Column(Boolean, default=True, nullable=False)
+    criado_em = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    dispositivos = relationship("DispositivoRastreamento", back_populates="veiculo")
+    localizacoes = relationship("HistoricoLocalizacao", back_populates="veiculo")
+
+
+class DispositivoRastreamento(Base):
+    __tablename__ = "dispositivos_rastreamento"
+
+    id = Column(Integer, primary_key=True, index=True)
+    veiculo_id = Column(Integer, ForeignKey("veiculos.id"), nullable=False, index=True)
+    identificador = Column(String(100), nullable=False, unique=True, index=True)
+    token_hash = Column(String(64), nullable=False, unique=True)
+    ativo = Column(Boolean, default=True, nullable=False)
+    criado_em = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    ultimo_contato_em = Column(DateTime(timezone=True))
+
+    veiculo = relationship("Veiculo", back_populates="dispositivos")
+
+
+class HistoricoLocalizacao(Base):
+    __tablename__ = "historico_localizacoes"
+
+    __table_args__ = (
+    UniqueConstraint(
+        "dispositivo_id",
+        "capturada_em",
+        name="uq_historico_dispositivo_capturada_em"
+    ),
+)
+
+    id = Column(Integer, primary_key=True, index=True)
+    veiculo_id = Column(Integer, ForeignKey("veiculos.id"), nullable=False, index=True)
+    dispositivo_id = Column(Integer, ForeignKey("dispositivos_rastreamento.id"), nullable=False, index=True)
+    latitude = Column(Numeric(10, 7), nullable=False)
+    longitude = Column(Numeric(10, 7), nullable=False)
+    precisao_metros = Column(Numeric(10, 2), nullable=False)
+    velocidade_m_s = Column(Numeric(10, 2))
+    direcao_graus = Column(Numeric(7, 2))
+    capturada_em = Column(DateTime(timezone=True), nullable=False, index=True)
+    recebida_em = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    veiculo = relationship("Veiculo", back_populates="localizacoes")
+    dispositivo = relationship("DispositivoRastreamento")

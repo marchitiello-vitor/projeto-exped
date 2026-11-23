@@ -26,6 +26,7 @@ from app.security.dependencies import (
 
 from app.routes.auth import router as auth_router
 from app.routes.terceirizacao import router as terceirizacao_router
+from app.routes.rastreamento import router as rastreamento_router
 
 import qrcode
 from fastapi.responses import StreamingResponse
@@ -107,6 +108,7 @@ app = FastAPI(
 
 app.include_router(auth_router)
 app.include_router(terceirizacao_router)
+app.include_router(rastreamento_router)
 
 # Conexão com o banco
 def obter_banco():
