@@ -21,6 +21,8 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   String periodoSelecionado = 'Semanal';
+  final GlobalKey<ScaffoldState> _scaffoldKey =
+    GlobalKey<ScaffoldState>();
 
   void _abrirFuncionarios() {
     Navigator.push(
@@ -80,68 +82,82 @@ class _DashboardPageState extends State<DashboardPage> {
 
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: dashFundo,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final bool desktop = constraints.maxWidth >= 850;
+    Widget build(BuildContext context) {
+      return Scaffold(
+        key: _scaffoldKey,
+        backgroundColor: dashFundo,
 
-          return Row(
-            children: [
-              if (desktop) _menuLateral(),
-              Expanded(
-                child: Column(
-                  children: [
-                    _cabecalho(desktop),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _tituloDashboard(),
-                            const SizedBox(height: 22),
-                            _filtros(),
-                            const SizedBox(height: 22),
-                            _indicadores(constraints.maxWidth),
-                            const SizedBox(height: 28),
-                            _tituloSecao(
-                              'Movimentações',
-                              'Resumo de atividades',
-                            ),
-                            const SizedBox(height: 15),
-                            _grafico(),
-                            const SizedBox(height: 28),
-                            _tituloSecao(
-                              'Atividades recentes',
-                              'Últimas movimentações registradas',
-                            ),
-                            const SizedBox(height: 15),
-                            _historico(),
-                            const SizedBox(height: 25),
-                            const Center(
-                              child: Text(
-                                'DADOS FICTÍCIOS — VERSÃO DE DEMONSTRAÇÃO',
-                                style: TextStyle(
-                                  color: dashCinza,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1,
+        drawer: MediaQuery.of(context).size.width < 850
+      ? Drawer(
+          width: 235,
+          child: SafeArea(
+            child: _menuLateral(),
+          ),
+        )
+      : null,
+
+
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final bool desktop = constraints.maxWidth >= 850;
+
+            return Row(
+              children: [
+                if (desktop) _menuLateral(),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _cabecalho(desktop),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _tituloDashboard(),
+                              const SizedBox(height: 22),
+                              _filtros(),
+                              const SizedBox(height: 22),
+                              _indicadores(constraints.maxWidth),
+                              const SizedBox(height: 28),
+                              _tituloSecao(
+                                'Movimentações',
+                                'Resumo de atividades',
+                              ),
+                              const SizedBox(height: 15),
+                              _grafico(),
+                              const SizedBox(height: 28),
+                              _tituloSecao(
+                                'Atividades recentes',
+                                'Últimas movimentações registradas',
+                              ),
+                              const SizedBox(height: 15),
+                              _historico(),
+                              const SizedBox(height: 25),
+                              const Center(
+                                child: Text(
+                                  'DADOS FICTÍCIOS — VERSÃO DE DEMONSTRAÇÃO',
+                                  style: TextStyle(
+                                    color: dashCinza,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 1,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
-      ),
+              ],
+            );
+          },
+        ),
+      ),  
     );
   }
 
@@ -234,19 +250,39 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   
-  Widget _itemMenu(
-    IconData icone,
-    String titulo,
-    bool selecionado, {
-    VoidCallback? onTap,
-  }) {
-    return _MenuItem(
-      icone: icone,
-      titulo: titulo,
-      selecionado: selecionado,
-      onTap: onTap,
-    );
-  }
+Widget _itemMenu(
+  IconData icone,
+  String titulo,
+  bool selecionado, {
+  VoidCallback? onTap,
+}) {
+  return _MenuItem(
+    icone: icone,
+    titulo: titulo,
+    selecionado: selecionado,
+    onTap: onTap == null
+        ? null
+        : () {
+            final scaffold = _scaffoldKey.currentState;
+            final drawerAberto = scaffold?.isDrawerOpen ?? false;
+
+            if (drawerAberto) {
+              scaffold!.closeDrawer();
+
+              Future.delayed(
+                const Duration(milliseconds: 250),
+                () {
+                  if (mounted) {
+                    onTap();
+                  }
+                },
+              );
+            } else {
+              onTap();
+            }
+          },
+  );
+}
 
   Widget _cabecalho(bool desktop) {
     return Container(
@@ -261,9 +297,18 @@ class _DashboardPageState extends State<DashboardPage> {
       child: Row(
         children: [
           if (!desktop)
-            const Icon(
-              Icons.inventory_2_rounded,
-              color: dashGrafite,
+            Builder(
+              builder: (context) => IconButton(
+                tooltip: 'Abrir menu',
+                onPressed: () {
+                  Scaffold.of(context).openDrawer();
+                },
+                icon: const Icon(
+                  Icons.menu_rounded,
+                  color: dashGrafite,
+                  size: 27,
+                ),
+              ),
             ),
           const Spacer(),
           const Icon(

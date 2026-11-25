@@ -86,37 +86,45 @@ class _TelaLoginState extends State<TelaLogin> {
 
             return Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.symmetric(
+                  horizontal: telaGrande ? 24 : 14,
+                  vertical: telaGrande ? 24 : 12,
+                ),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1050),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: branco,
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: const Color(0xFF777780),
-                        width: 0.2,
+                  constraints: const BoxConstraints(
+                    maxWidth: 1050,
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: branco,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: const Color(0xFF777780),
+                          width: 0.2,
+                        ),
                       ),
+                      clipBehavior: Clip.antiAlias,
+                      child: telaGrande
+                          ? Row(
+                              children: [
+                                Expanded(
+                                  child: _painelIdentidade(),
+                                ),
+                                Expanded(
+                                  child: _painelLogin(),
+                                ),
+                              ],
+                            )
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _painelIdentidade(compacto: true),
+                                _painelLogin(compacto: true),
+                              ],
+                            ),
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: telaGrande
-                        ? Row(
-                            children: [
-                              Expanded(
-                                child: _painelIdentidade(),
-                              ),
-                              Expanded(
-                                child: _painelLogin(),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _painelIdentidade(compacto: true),
-                              _painelLogin(),
-                            ],
-                          ),
                   ),
                 ),
               ),
@@ -130,38 +138,38 @@ class _TelaLoginState extends State<TelaLogin> {
   Widget _painelIdentidade({bool compacto = false}) {
     return Container(
       constraints: BoxConstraints(
-        minHeight: compacto ? 210 : 530,
+        minHeight: compacto ? 0 : 530,
       ),
-      padding: const EdgeInsets.all(35),
+      padding: EdgeInsets.all(compacto ? 20 : 35),
       color: grafite,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(compacto ? 11 : 16),
             decoration: BoxDecoration(
               color: amarelo,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.inventory_2_rounded,
-              size: 42,
+              size: compacto ? 32 : 42,
               color: grafite,
             ),
           ),
-          const SizedBox(height: 25),
-          const Text(
+          SizedBox(height: compacto ? 12 : 25),
+          Text(
             'CONTROLE DE\nEXPEDIÇÃO',
             style: TextStyle(
               color: branco,
-              fontSize: 30,
+              fontSize: compacto ? 23 : 30,
               fontWeight: FontWeight.bold,
               height: 1.2,
               letterSpacing: 1.5,
             ),
           ),
-          const SizedBox(height: 15),
+          const SizedBox(height: 13),
           Container(
             width: 65,
             height: 5,
@@ -187,25 +195,25 @@ class _TelaLoginState extends State<TelaLogin> {
     );
   }
 
-  Widget _painelLogin() {
+  Widget _painelLogin({bool compacto = false}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 35,
-        vertical: 45,
+      padding: EdgeInsets.symmetric(
+        horizontal: compacto ? 22 : 35,
+        vertical: compacto ? 17 : 45,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text(
+          Text(
             'Bem-vindo!',
             style: TextStyle(
               color: grafite,
-              fontSize: 29,
+              fontSize: compacto ? 25 : 29,
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 9),
+          const SizedBox(height: 7),
           const Text(
             'Entre com suas credenciais para continuar.',
             style: TextStyle(
@@ -213,7 +221,8 @@ class _TelaLoginState extends State<TelaLogin> {
               fontSize: 14,
             ),
           ),
-          const SizedBox(height: 35),
+          SizedBox(height: compacto ? 17 : 35),
+
           const Text(
             'Usuário',
             style: TextStyle(
@@ -221,12 +230,15 @@ class _TelaLoginState extends State<TelaLogin> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 9),
+          const SizedBox(height: 7),
           TextField(
             controller: usuarioController,
             decoration: InputDecoration(
               hintText: 'Digite seu usuário',
               prefixIcon: const Icon(Icons.person_outline),
+              contentPadding: EdgeInsets.symmetric(
+                vertical: compacto ? 14 : 18,
+              ),
               filled: true,
               fillColor: const Color(0xFFF4F4F5),
               border: OutlineInputBorder(
@@ -235,7 +247,9 @@ class _TelaLoginState extends State<TelaLogin> {
               ),
             ),
           ),
-          const SizedBox(height: 22),
+
+          SizedBox(height: compacto ? 13 : 18),
+
           const Text(
             'Senha',
             style: TextStyle(
@@ -243,7 +257,7 @@ class _TelaLoginState extends State<TelaLogin> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 9),
+          const SizedBox(height: 7),
           TextField(
             controller: senhaController,
             obscureText: ocultarSenha,
@@ -263,6 +277,9 @@ class _TelaLoginState extends State<TelaLogin> {
                       : Icons.visibility_outlined,
                 ),
               ),
+              contentPadding: EdgeInsets.symmetric(
+                vertical: compacto ? 14 : 18,
+              ),
               filled: true,
               fillColor: const Color(0xFFF4F4F5),
               border: OutlineInputBorder(
@@ -271,9 +288,11 @@ class _TelaLoginState extends State<TelaLogin> {
               ),
             ),
           ),
-          const SizedBox(height: 30),
+
+          SizedBox(height: compacto ? 17 : 24),
+
           SizedBox(
-            height: 54,
+            height: compacto ? 50 : 54,
             child: ElevatedButton(
               onPressed: entrar,
               style: ElevatedButton.styleFrom(
@@ -294,7 +313,9 @@ class _TelaLoginState extends State<TelaLogin> {
               ),
             ),
           ),
-          const SizedBox(height: 25),
+
+          SizedBox(height: compacto ? 15 : 20),
+
           const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

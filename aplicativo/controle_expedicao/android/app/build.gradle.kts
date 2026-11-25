@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "com.example.controle_expedicao"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = "30.0.16248370"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -19,7 +19,7 @@ android {
         applicationId = "com.example.controle_expedicao"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = 29
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -28,6 +28,22 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
+
+    flavorDimensions += "tipo"
+
+        productFlavors {
+            create("frota") {
+                dimension = "tipo"
+                applicationIdSuffix = ".frota"
+                versionNameSuffix = "-frota"
+            }
+
+            create("doca") {
+                dimension = "tipo"
+                applicationIdSuffix = ".doca"
+                versionNameSuffix = "-doca"
+            }
+        }
 
     buildTypes {
         release {
