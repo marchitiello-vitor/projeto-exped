@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 const Color expAmarelo = Color(0xFFF4D119);
 const Color expGrafite = Color(0xFF16161C);
@@ -78,15 +79,14 @@ class _ExpedicaoPageState extends State<ExpedicaoPage> {
     });
   }
 
-  void _iniciarLeitura() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'A integração com a câmera e o leitor QR Code será implementada na próxima etapa.',
-        ),
+  Future<void> _iniciarLeitura() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => const LeitorQrCodePage(),
       ),
     );
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -773,6 +773,276 @@ class _ExpedicaoPageState extends State<ExpedicaoPage> {
           fontSize: 8,
           fontWeight: FontWeight.bold,
         ),
+      ),
+    );
+  }
+}
+
+
+
+class LeitorQrCodePage extends StatefulWidget {
+  const LeitorQrCodePage({super.key});
+
+  @override
+  State<LeitorQrCodePage> createState() => _LeitorQrCodePageState();
+}
+
+class _LeitorQrCodePageState extends State<LeitorQrCodePage> {
+  late final MobileScannerController _controller;
+
+  bool _cameraPausada = false;
+  String? _ultimoCodigo;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = MobileScannerController(
+      detectionSpeed: DetectionSpeed.noDuplicates,
+    );
+  }
+
+  void _aoDetectar(BarcodeCapture captura) {
+    for (final codigo in captura.barcodes) {
+      final valor = codigo.rawValue?.trim();
+
+      if (valor != null && valor.isNotEmpty) {
+        if (!mounted) return;
+
+        setState(() {
+          _ultimoCodigo = valor;
+        });
+
+        return;
+      }
+    }
+  }
+
+  Future<void> _alternarCamera() async {
+    if (_cameraPausada) {
+      await _controller.start();
+
+      if (mounted) {
+        setState(() {
+          _cameraPausada = false;
+        });
+      }
+    } else {
+      await _controller.stop();
+
+      if (mounted) {
+        setState(() {
+          _cameraPausada = true;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: expGrafite,
+        foregroundColor: expBranco,
+        title: const Text(
+          'Leitura contínua',
+          style: TextStyle(fontSize: 17),
+        ),
+        actions: [
+          IconButton(
+            onPressed: () => _controller.toggleTorch(),
+            icon: const Icon(Icons.flash_on),
+            tooltip: 'Lanterna',
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: Stack(
+              children: [
+                MobileScanner(
+                  controller: _controller,
+                  onDetect: _aoDetectar,
+                  errorBuilder: (context, error) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(25),
+                        child: Text(
+                          'Não foi possível acessar a câmera.\n\n'
+                          'Verifique a permissão nas configurações do Android.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+
+                IgnorePointer(
+                  child: Center(
+                    child: Container(
+                      width: 260,
+                      height: 260,
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: expAmarelo,
+                          width: 4,
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                  ),
+                ),
+
+                if (_cameraPausada)
+                  Container(
+                    color: Colors.black54,
+                    child: const Center(
+                      child: Text(
+                        'CÂMERA PAUSADA',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                Positioned(
+                  top: 20,
+                  left: 20,
+                  right: 20,
+                  child: Text(
+                    'Aponte para o QR Code da etiqueta',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black,
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            color: expGrafite,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.qr_code_scanner,
+                      color: expAmarelo,
+                    ),
+                    const SizedBox(width: 9),
+                    const Expanded(
+                      child: Text(
+                        'Última leitura',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    if (_ultimoCodigo != null)
+                      const Icon(
+                        Icons.check_circle,
+                        color: Colors.greenAccent,
+                      ),
+                  ],
+                ),
+
+                const SizedBox(height: 12),
+
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Text(
+                    _ultimoCodigo ?? 'Aguardando leitura...',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: _alternarCamera,
+                        icon: Icon(
+                          _cameraPausada
+                              ? Icons.play_arrow
+                              : Icons.pause,
+                        ),
+                        label: Text(
+                          _cameraPausada ? 'Retomar' : 'Pausar',
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: expAmarelo,
+                          foregroundColor: expGrafite,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 13,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                        },
+                        icon: const Icon(Icons.close),
+                        label: const Text('Encerrar'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(
+                            color: Colors.white54,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 13,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
